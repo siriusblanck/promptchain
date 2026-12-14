@@ -13,7 +13,8 @@ body { transition: background-color 280ms ease, color 280ms ease; }
 /* Page and section entrances */
 .page-enter { animation: rise-in 440ms var(--ease-out) both; }
 .collection-grid > li { animation: rise-in 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
-.editor, .run-panel { animation: rise-in 420ms var(--ease-out) both; }
+.modal[open] { animation: rise-in 320ms var(--ease-out) both; }
+.modal[open]::backdrop { animation: fade-in 240ms ease both; }
 .notice, .confirm, .field__error { animation: pop-in 220ms var(--ease-out) both; }
 
 /* Wall: results fade in as they land; the rail thickens smoothly behind finished steps. */
@@ -26,15 +27,15 @@ button.card-media:hover { transform: translateY(-3px); }
 .chain-card:hover .chain-card__cover img, .chain-card:hover .chain-card__cover .tile { transform: scale(1.04); }
 
 /* Every button gives tactile feedback. */
-.btn, .link, .seg__item, .moves__btn, .add-tile, .wall-bar button, button.card-media, .drop {
+.btn, .link, .seg__item, .moves__btn, .add-tile, button.card-media, .drop, .modal__close {
   transition: transform 160ms var(--ease-out), background-color 180ms ease, color 180ms ease,
     box-shadow 180ms ease, opacity 180ms ease, outline-offset 220ms var(--ease-out);
 }
 .btn:hover:not(:disabled) { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18); }
-.moves__btn:hover:not(:disabled), .wall-bar button:hover { transform: translateY(-1px); }
+.moves__btn:hover:not(:disabled), .modal__close:hover { transform: translateY(-1px); }
 .add-tile:hover:not(:disabled), .drop:hover { background-color: var(--soft); }
 .btn:active:not(:disabled), .seg__item:active, .moves__btn:active:not(:disabled), .add-tile:active:not(:disabled),
-.wall-bar button:active, button.card-media:active { transform: translateY(1px) scale(0.96); }
+.modal__close:active, button.card-media:active { transform: translateY(1px) scale(0.96); }
 .link:active { transform: translateY(1px); }
 
 /* Loading skeleton, shown the moment a link is clicked while the next page loads. */
@@ -47,7 +48,7 @@ button.card-media:hover { transform: translateY(-3px); }
 .skeleton__title { height: 52px; width: min(520px, 80%); }
 .skeleton__line { height: 14px; width: min(360px, 60%); }
 .skeleton__row { display: flex; gap: 26px; margin-top: 18px; overflow: hidden; }
-.skeleton__card { flex: none; width: 176px; height: var(--wall-h); }
+.skeleton__card { flex: none; width: 300px; height: var(--wall-h); }
 .skeleton__card:first-child { width: 285px; }
 
 @media (prefers-reduced-motion: reduce) {

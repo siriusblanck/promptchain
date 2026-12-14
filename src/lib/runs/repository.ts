@@ -91,3 +91,16 @@ export async function listMediaRuns(admin: AdminClient, chainId: string): Promis
   const paths = runs.flatMap((r) => [r.input_image_path, ...r.prompt_chain_run_steps.map((s) => s.output_image_path)]);
   return { runs, urls: await signRunImages(admin, paths.filter((p): p is string => Boolean(p))) };
 }
+
+const runInputRow = z.object({
+  input_image_path: z.string().nullable(), input_image_width: z.number().nullable(), input_image_height: z.number().nullable(),
+});
+
+/** The photo from an earlier run, returned only when that run belongs to the same chain. */
+export async function findRunInputImage(admin: AdminClient, runId: string, chainId: string) {
+  const { data, error } = await admin.from("prompt_chain_runs")
+    .select("input_image_path, input_image_width, input_image_height").eq("id", runId).eq("prompt_chain_id", chainId).maybeSingle();
+  raise("find run input", error);
+  const row = data ? runInputRow.parse(data) : null;
+  return row?.input_image_path ? { path: row.input_image_path, width: row.input_image_width, height: row.input_image_height } : null;
+}

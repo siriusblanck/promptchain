@@ -20,11 +20,17 @@ it("shows live progress over saved outputs", () => {
 });
 
 it("uses an empty placeholder before any run", () => {
-  expect(inputCardView(null, null)).toEqual({ kind: "tile", tone: "empty", text: "Add a photo or text", stat: null });
+  expect(inputCardView({ text: null, image: null }, null)).toEqual({ kind: "tile", tone: "empty", text: "Add a photo or text", stat: null });
 });
 
 it("describes what a step receives and sends", () => {
   const steps = [step("a", "text"), step("b", "image")];
   expect(describeFlow(steps, 0)).toEqual({ receives: "Receives your image and/or text.", sends: "Sends text to step 02." });
   expect(describeFlow(steps, 1)).toEqual({ receives: "Receives text from step 01.", sends: "Its output is the chain's final result." });
+});
+
+it("shows the whole text output, readable, on the card", () => {
+  const long = "word ".repeat(80).trim();
+  const view = stepCardView(step("a", "text", { text: long, image: null }), 0, null);
+  expect(view).toMatchObject({ kind: "tile", text: long });
 });

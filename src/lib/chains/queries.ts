@@ -79,7 +79,7 @@ export async function getChainDetail(chainId: string): Promise<ChainDetail | nul
     admin.from("prompt_chain_steps")
       .select("id, step_order, title, instructions, llm_models(id, name, model_identifier, modality, is_active)")
       .eq("prompt_chain_id", chainId).order("step_order"),
-    admin.from("prompt_chain_runs").select("input_text, input_image_path, input_image_width, input_image_height")
+    admin.from("prompt_chain_runs").select("id, input_text, input_image_path, input_image_width, input_image_height")
       .eq("prompt_chain_id", chainId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     admin.from("prompt_chain_runs").select("id", { count: "exact", head: true }).eq("prompt_chain_id", chainId),
   ]);
@@ -89,7 +89,7 @@ export async function getChainDetail(chainId: string): Promise<ChainDetail | nul
   const chain = chainRowSchema.parse(chainRes.data);
   const steps = z.array(stepRowSchema).parse(stepsRes.data);
   const latest = await latestOutputs(admin, steps.map((s) => s.id));
-  const input = inputRes.data ? inputRow.parse(inputRes.data) : null;
+  const input = inputRes.data ? inputRow.extend({ id: z.guid() }).parse(inputRes.data) : null;
   const paths = [...[...latest.values()].map((o) => o.output_image_path), input?.input_image_path ?? null];
   const urls = await signRunImages(admin, paths.filter((p): p is string => Boolean(p)));
 
@@ -106,7 +106,7 @@ export async function getChainDetail(chainId: string): Promise<ChainDetail | nul
     id: chain.id, name: chain.name, description: chain.description, isActive: chain.is_active,
     steps: steps.map(toStep),
     latestInput: input
-      ? { text: input.input_text, image: signed(urls, input.input_image_path, input.input_image_width, input.input_image_height) }
+      ? { runId: input.id, text: input.input_text, image: signed(urls, input.input_image_path, input.input_image_width, input.input_image_height) }
       : null,
     runCount: countRes.count ?? 0,
   };

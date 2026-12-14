@@ -17,7 +17,7 @@ export type ChainDetail = {
   description: string | null;
   isActive: boolean;
   steps: ChainStep[];
-  latestInput: StepOutput | null;
+  latestInput: (StepOutput & { runId: string }) | null;
   runCount: number;
 };
 export type ChainSummary = { id: string; name: string; isActive: boolean; trail: Modality[]; cover: SignedImage | null };

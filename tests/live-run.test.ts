@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { applyAdvance, markStarted, runningStepNumber, startLiveRun } from "@/lib/runs/live-run";
+import { applyAdvance, markStarted, runningStepNumber, runStatusLine, startLiveRun } from "@/lib/runs/live-run";
 
 const input = { text: "hi", previewUrl: null, width: null, height: null };
 
@@ -31,4 +31,8 @@ it("stops with the step's message on failure", () => {
 it("ignores busy results", () => {
   const live = markStarted(startLiveRun(2, input), "r1");
   expect(applyAdvance(live, { state: "busy", step: null })).toBe(live);
+});
+
+it("describes progress for the Run chain button", () => {
+  expect(runStatusLine(markStarted(startLiveRun(3, input), "r1"), 3)).toBe("Running step 1 of 3…");
 });

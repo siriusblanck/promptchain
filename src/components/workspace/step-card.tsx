@@ -3,17 +3,20 @@
 import { useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import type { CardView } from "@/lib/chains/card-view";
 
-type Props = {
+type StepCardProps = {
   label: string; tileNumber?: string; title: string; meta: string; view: CardView;
-  done: boolean; hollow: boolean; selected?: boolean; onSelect?: () => void; moves?: ReactNode;
-  /** Accessible name for the clickable tile; defaults to "Edit step …". */
-  actionLabel?: string;
-  /** When set, an image dropped on the tile is handed to this callback. */
+  done: boolean; hollow: boolean; selected?: boolean;
+  /** Clicking the card opens its editor. */
+  onOpen?: () => void;
+  openLabel: string;
+  /** Buttons under the card: Edit, and ← → for steps. */
+  actions?: ReactNode;
+  /** When set, an image dropped on the card is handed to this callback. */
   onDropFile?: (file: File) => void;
 };
 
-export function StepCard(props: Props) {
-  const { label, tileNumber = label, title, meta, view, done, hollow, selected, onSelect, moves, actionLabel, onDropFile } = props;
+export function StepCard(props: StepCardProps) {
+  const { label, tileNumber = label, title, meta, view, done, hollow, selected, onOpen, openLabel, actions, onDropFile } = props;
   const [dragging, setDragging] = useState(false);
   const dropHandlers = onDropFile
     ? {
@@ -29,7 +32,7 @@ export function StepCard(props: Props) {
     : {};
   const className = `card-media card-media--${view.kind === "photo" ? "photo" : "text"}${dragging ? " card-media--drop" : ""}`;
   const style = view.kind === "photo" ? ({ "--ratio": view.ratio } as CSSProperties) : undefined;
-  // Keyed on what's shown, so each new run result remounts and fades in.
+  // Keyed on what's shown, so each new result remounts and fades in.
   const mediaKey = view.kind === "photo" ? view.url : `${view.tone}:${view.text ?? ""}`;
   const media = view.kind === "photo" ? (
     <img key={mediaKey} src={view.url} alt={`${title}: latest image`} />
@@ -45,16 +48,15 @@ export function StepCard(props: Props) {
         <span className={`node__mark${hollow ? " node__mark--hollow" : ""}`} />
         <span className="node__label">{label}</span>
       </div>
-      {onSelect ? (
-        <button type="button" className={className} style={style} aria-pressed={selected} onClick={onSelect}
-          aria-label={actionLabel ?? `Edit step ${label}, ${title}`} {...dropHandlers}>{media}</button>
+      {onOpen ? (
+        <button type="button" className={className} style={style} aria-pressed={selected} onClick={onOpen} aria-label={openLabel} {...dropHandlers}>{media}</button>
       ) : (
         <div className={className} style={style} {...dropHandlers}>{media}</div>
       )}
       <p className="card-title">{title}</p>
       <p className="card-meta">{meta}</p>
       {view.stat && <p className="card-stat">{view.stat}</p>}
-      {moves}
+      {actions && <div className="card-actions">{actions}</div>}
     </div>
   );
 }

@@ -6,9 +6,7 @@ import { ChainForm } from "@/components/chain-form";
 import { deleteChain } from "@/lib/chains/actions";
 import type { ChainDetail } from "@/lib/chains/types";
 
-type Props = { chain: ChainDetail; runOpen: boolean; onToggleRun: () => void };
-
-export function ChainHeader({ chain, runOpen, onToggleRun }: Props) {
+export function ChainHeader({ chain }: { chain: ChainDetail }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,27 +25,26 @@ export function ChainHeader({ chain, runOpen, onToggleRun }: Props) {
 
   return (
     <header className="chain-head">
-      <div>
-        <p className="crumb"><Link href="/">Collection</Link> / <strong>{chain.name}</strong></p>
+      <p className="crumb"><Link href="/">Collection</Link> / <strong>{chain.name}</strong></p>
+      <div className="chain-head__title-row">
         <h1 className="display-1">{chain.name}</h1>
-        <p className="chain-head__meta">
-          {chain.description ? `${chain.description} · ` : ""}<strong>{chain.isActive ? "Active" : "Inactive"}</strong> · {steps} {steps === 1 ? "step" : "steps"}
-        </p>
+        <div className="chain-head__actions">
+          <button className="btn" type="button" onClick={() => setEditing(true)}>Edit details</button>
+          {confirming ? (
+            <span className="confirm">
+              Delete chain and its {chain.runCount} runs?
+              <button className="btn btn--danger" type="button" disabled={deleting} onClick={remove}>{deleting ? "Deleting…" : "Confirm"}</button>
+              <button className="btn" type="button" onClick={() => setConfirming(false)}>Cancel</button>
+            </span>
+          ) : (
+            <button className="btn" type="button" onClick={() => setConfirming(true)}>Delete</button>
+          )}
+        </div>
       </div>
-      <div className="chain-head__actions">
-        <button className="btn btn--primary" type="button" onClick={onToggleRun} disabled={steps === 0} aria-expanded={runOpen}>Run chain</button>
-        <button className="btn" type="button" onClick={() => setEditing(true)}>Edit details</button>
-        {confirming ? (
-          <span className="confirm">
-            Delete chain and its {chain.runCount} runs?
-            <button className="btn btn--danger" type="button" disabled={deleting} onClick={remove}>{deleting ? "Deleting…" : "Confirm"}</button>
-            <button className="btn" type="button" onClick={() => setConfirming(false)}>Cancel</button>
-          </span>
-        ) : (
-          <button className="btn" type="button" onClick={() => setConfirming(true)}>Delete</button>
-        )}
+      <p className="chain-head__meta">
+        {chain.description ? `${chain.description} · ` : ""}<strong>{chain.isActive ? "Active" : "Inactive"}</strong> · {steps} {steps === 1 ? "step" : "steps"} ·{" "}
         <Link className="link" href={`/chains/${chain.id}/media`}>View media ({chain.runCount}) →</Link>
-      </div>
+      </p>
       {error && <p className="notice" role="alert">{error}</p>}
     </header>
   );

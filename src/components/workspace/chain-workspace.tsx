@@ -1,30 +1,26 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { reorderSteps } from "@/lib/chains/actions";
 import { describeFlow } from "@/lib/chains/card-view";
 import { moveStep } from "@/lib/chains/order";
 import type { ChainDetail, LlmModel } from "@/lib/chains/types";
-import { smoothScrollTo } from "@/lib/ui/smooth-scroll";
+import { runStatusLine } from "@/lib/runs/live-run";
 import { ChainHeader } from "./chain-header";
-import { RunPanel } from "./run-panel";
+import { InputEditor } from "./input-editor";
 import { StepEditor } from "./step-editor";
 import { useChainRun } from "./use-chain-run";
-import { useRunInput } from "./use-run-input";
+import { hasRunInput, toDisplayInput, useRunInput } from "./use-run-input";
 import { Wall } from "./wall";
 
 export function ChainWorkspace({ chain, models }: { chain: ChainDetail; models: LlmModel[] }) {
   const [steps, setOptimisticSteps] = useOptimistic(chain.steps);
-  const [selected, setSelected] = useState<string | null>(null);
-  // A chain that has never run opens with the run panel showing, so the next action is obvious.
-  const [runOpen, setRunOpen] = useState(chain.runCount === 0 && chain.steps.length > 0);
-  const [pickRequest, setPickRequest] = useState(0);
-  const [openedByUser, setOpenedByUser] = useState(false);
+  // Which modal is open: a step id, "new" for the + card, or "input".
+  const [openId, setOpenId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const wallRef = useRef<HTMLDivElement>(null);
   const [, startMove] = useTransition();
   const run = useChainRun(chain.id, chain.steps.length);
-  const input = useRunInput();
+  const input = useRunInput(chain.latestInput);
   const canRun = steps.length > 0 && !run.running;
 
   function move(index: number, direction: -1 | 1) {
@@ -37,51 +33,32 @@ export function ChainWorkspace({ chain, models }: { chain: ChainDetail; models: 
     });
   }
 
-  function toggleRun() {
-    if (runOpen && !run.running) run.clear();
-    setPickRequest(0);
-    setOpenedByUser(true);
-    setRunOpen(!runOpen);
-  }
-
-  function openInput() {
+  function runChain() {
     if (!canRun) return;
-    setOpenedByUser(true);
-    setRunOpen(true);
-    setPickRequest((n) => n + 1);
+    if (!hasRunInput(input)) {
+      input.setError("Add a photo or text for step 01, then run the chain.");
+      setOpenId("input");
+      return;
+    }
+    input.setError(null);
+    setOpenId(null);
+    void run.start({ photo: input.photo, text: input.text });
   }
 
-  function dropInput(file: File) {
-    if (!canRun) return;
-    setOpenedByUser(true);
-    setRunOpen(true);
-    void input.choose(file);
-  }
-
-  // After Save, Cancel or Delete in the editor, glide back up to the wall.
-  function closeEditor() {
-    setSelected(null);
-    smoothScrollTo(wallRef.current, { duration: 700, offset: 24 });
-  }
-
-  const selectedIndex = selected === "new" ? steps.length : steps.findIndex((s) => s.id === selected);
-  const editing = selected !== null && selectedIndex >= 0;
+  const stepIndex = openId === "new" ? steps.length : steps.findIndex((s) => s.id === openId);
+  const editingStep = openId !== null && openId !== "input" && stepIndex >= 0;
 
   return (
     <>
-      <ChainHeader chain={chain} runOpen={runOpen} onToggleRun={toggleRun} />
-      {runOpen && (
-        <RunPanel stepCount={steps.length} live={run.live} running={run.running} input={input} pickRequest={pickRequest}
-          scrollOnOpen={openedByUser} onStart={run.start} />
-      )}
+      <ChainHeader chain={chain} />
       {notice && <p className="notice" role="alert">{notice}</p>}
-      <div ref={wallRef}>
-        <Wall latestInput={chain.latestInput} steps={steps} live={run.live} selectedId={selected} locked={run.running} inputEnabled={canRun}
-          onSelect={(id) => setSelected((current) => (current === id ? null : id))} onMove={move} onInput={openInput} onDropInput={dropInput} />
-      </div>
-      {editing && (
-        <StepEditor key={selected} chainId={chain.id} step={selected === "new" ? null : steps[selectedIndex]}
-          position={selectedIndex + 1} models={models} {...describeFlow(steps, selectedIndex)} onClose={closeEditor} />
+      <Wall input={toDisplayInput(input.photo, input.text)} steps={steps} live={run.live} openId={openId}
+        running={run.running} canRun={canRun} status={run.live ? runStatusLine(run.live, steps.length) : null}
+        onRun={runChain} onOpen={setOpenId} onMove={move} onDropInput={(file) => void input.choose(file)} />
+      {openId === "input" && <InputEditor input={input} running={run.running} onRun={runChain} onClose={() => setOpenId(null)} />}
+      {editingStep && (
+        <StepEditor key={openId} chainId={chain.id} step={openId === "new" ? null : steps[stepIndex]}
+          position={stepIndex + 1} models={models} {...describeFlow(steps, stepIndex)} onClose={() => setOpenId(null)} />
       )}
     </>
   );

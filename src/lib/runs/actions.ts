@@ -9,7 +9,7 @@ import { pad2 } from "@/lib/chains/presentation";
 import { buildGeminiCall, hasInput, stepInput, TEXT_TIMEOUT_MS, type ClaimedStep } from "./plan";
 import { mapGeminiError, mapRunStartError } from "./errors";
 import { createGeminiClient, type GeminiOutput } from "./gemini";
-import { downloadRunImage, extFromMime, RUN_BUCKET, signRunImages, uploadRunImage } from "./storage";
+import { copyRunImage, downloadRunImage, extFromMime, RUN_BUCKET, signRunImages, uploadRunImage } from "./storage";
 import * as runs from "./repository";
 import type { AdvanceResult } from "./live-run";
 
@@ -21,7 +21,10 @@ const startSchema = z.object({
   text: z.string().trim().max(2000, "Keep the text under 2,000 characters").transform((v) => (v === "" ? null : v)),
   width: dimension,
   height: dimension,
+  reuseRunId: z.guid().nullable(),
 });
+type StartInput = z.infer<typeof startSchema>;
+type PlacedImage = { path: string; width: number | null; height: number | null };
 
 function readImage(formData: FormData): File | null | "invalid" {
   const value = formData.get("image");
@@ -29,29 +32,45 @@ function readImage(formData: FormData): File | null | "invalid" {
   return IMAGE_TYPES.has(value.type) && value.size <= MAX_IMAGE_BYTES ? value : "invalid";
 }
 
+/** Uploads a new photo, or copies the photo of an earlier run of the same chain. */
+async function placeInputImage(admin: AdminClient, runId: string, input: StartInput, image: File | null): Promise<PlacedImage | null> {
+  if (image) {
+    const path = `${runId}/input.${extFromMime(image.type)}`;
+    await uploadRunImage(admin, path, image, image.type);
+    return { path, width: input.width, height: input.height };
+  }
+  if (!input.reuseRunId) return null;
+  const previous = await runs.findRunInputImage(admin, input.reuseRunId, input.chainId);
+  if (!previous) return null;
+  const path = `${runId}/input.${previous.path.split(".").pop() ?? "jpg"}`;
+  await copyRunImage(admin, previous.path, path);
+  return { path, width: previous.width, height: previous.height };
+}
+
 export async function startRun(chainId: string, formData: FormData): Promise<ActionResult<{ runId: string }>> {
   const { user } = await requireAdmin();
   const image = readImage(formData);
   const parsed = startSchema.safeParse({
     chainId, text: formData.get("text") ?? "", width: formData.get("width") || null, height: formData.get("height") || null,
+    reuseRunId: formData.get("reuseRunId") || null,
   });
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the run input.");
   if (image === "invalid") return fail("Use a JPG, PNG or WebP image under 4 MB.");
-  if (!image && !parsed.data.text) return fail("Add an image or some text.");
+  if (!image && !parsed.data.reuseRunId && !parsed.data.text) return fail("Add an image or some text.");
 
   const admin = createAdminClient();
   const runId = randomUUID();
-  const imagePath = image ? `${runId}/input.${extFromMime(image.type)}` : null;
+  let placed: PlacedImage | null = null;
   try {
-    if (image && imagePath) await uploadRunImage(admin, imagePath, image, image.type);
+    placed = await placeInputImage(admin, runId, parsed.data, image);
     await runs.createRun(admin, {
-      runId, chainId: parsed.data.chainId, userId: user.id, text: parsed.data.text, imagePath,
-      width: image ? parsed.data.width : null, height: image ? parsed.data.height : null,
+      runId, chainId: parsed.data.chainId, userId: user.id, text: parsed.data.text,
+      imagePath: placed?.path ?? null, width: placed?.width ?? null, height: placed?.height ?? null,
     });
   } catch (error) {
     const message = (error as Error).message;
     console.error("[runs] start failed", { chainId, message });
-    if (imagePath) await admin.storage.from(RUN_BUCKET).remove([imagePath]);
+    if (placed) await admin.storage.from(RUN_BUCKET).remove([placed.path]);
     return fail(mapRunStartError(message));
   }
   return ok({ runId });

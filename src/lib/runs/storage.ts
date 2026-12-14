@@ -47,3 +47,8 @@ export async function removeRunFolders(admin: AdminClient, runIds: readonly stri
     if (removeError) console.error("[storage] remove failed", { runId, message: removeError.message });
   }
 }
+
+export async function copyRunImage(admin: AdminClient, from: string, to: string) {
+  const { error } = await admin.storage.from(RUN_BUCKET).copy(from, to);
+  if (error) throw new Error(`copy failed for ${from}: ${error.message}`);
+}

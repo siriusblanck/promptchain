@@ -11,7 +11,7 @@
   --danger: #d62d20;
   --font: var(--font-franklin), "Libre Franklin", Helvetica, Arial, sans-serif;
   --gutter: clamp(16px, 4vw, 40px);
-  --wall-h: 380px;
+  --wall-h: 420px;
   color-scheme: light;
 }
 
@@ -26,5 +26,5 @@
 }
 
 @media (max-width: 640px) {
-  :root { --wall-h: 240px; }
+  :root { --wall-h: 340px; }
 }

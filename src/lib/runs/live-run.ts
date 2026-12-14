@@ -44,3 +44,10 @@ export const markIncomplete = (live: LiveRun): LiveRun => ({
 
 /** 1-based number of the running step, or 0 when none is running. */
 export const runningStepNumber = (live: LiveRun) => live.steps.findIndex((s) => s.status === "running") + 1;
+
+export function runStatusLine(live: LiveRun, total: number): string | null {
+  if (live.state === "starting") return "Starting…";
+  if (live.state === "running") return `Running step ${runningStepNumber(live)} of ${total}…`;
+  if (live.state === "succeeded") return "Done. The results are on the cards.";
+  return live.message;
+}

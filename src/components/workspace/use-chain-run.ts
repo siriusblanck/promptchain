@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { advanceRun, startRun } from "@/lib/runs/actions";
 import { applyAdvance, failLiveRun, markIncomplete, markStarted, startLiveRun, type LiveRun } from "@/lib/runs/live-run";
-import type { PreparedImage } from "@/lib/runs/prepare-image";
+import { toDisplayInput, type InputPhoto } from "./use-run-input";
 
 const BUSY_RETRY_MS = 1_500;
 const BUSY_GIVE_UP_MS = 90_000;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export type RunRequest = { image: PreparedImage | null; text: string };
+export type RunRequest = { photo: InputPhoto | null; text: string };
 
 export function useChainRun(chainId: string, stepCount: number) {
   const router = useRouter();
@@ -35,20 +35,22 @@ export function useChainRun(chainId: string, stepCount: number) {
     }
   }
 
-  async function start({ image, text }: RunRequest) {
+  async function start({ photo, text }: RunRequest) {
     if (inFlight.current) return;
     inFlight.current = true;
+    const shown = toDisplayInput(photo, text);
     setLive(startLiveRun(stepCount, {
-      text: text.trim() || null, previewUrl: image?.previewUrl ?? null, width: image?.width ?? null, height: image?.height ?? null,
+      text: shown.text, previewUrl: shown.image?.url ?? null, width: shown.image?.width ?? null, height: shown.image?.height ?? null,
     }));
     try {
       const formData = new FormData();
       formData.set("text", text);
-      if (image) {
-        formData.set("image", image.blob, "input.jpg");
-        formData.set("width", String(image.width));
-        formData.set("height", String(image.height));
+      if (photo?.kind === "new") {
+        formData.set("image", photo.prepared.blob, "input.jpg");
+        formData.set("width", String(photo.prepared.width));
+        formData.set("height", String(photo.prepared.height));
       }
+      if (photo?.kind === "previous") formData.set("reuseRunId", photo.runId);
       const started = await startRun(chainId, formData);
       if (!started.ok) return setLive((l) => l && failLiveRun(l, started.error));
       setLive((l) => l && markStarted(l, started.data.runId));
