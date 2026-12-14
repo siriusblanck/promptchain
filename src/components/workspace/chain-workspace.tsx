@@ -49,7 +49,7 @@ export function ChainWorkspace({ chain, models }: { chain: ChainDetail; models: 
   const editingStep = openId !== null && openId !== "input" && stepIndex >= 0;
 
   return (
-    <>
+    <div className="chain-page">
       <ChainHeader chain={chain} />
       {notice && <p className="notice" role="alert">{notice}</p>}
       <Wall input={toDisplayInput(input.photo, input.text)} steps={steps} live={run.live} openId={openId}
@@ -60,6 +60,6 @@ export function ChainWorkspace({ chain, models }: { chain: ChainDetail; models: 
         <StepEditor key={openId} chainId={chain.id} step={openId === "new" ? null : steps[stepIndex]}
           position={stepIndex + 1} models={models} {...describeFlow(steps, stepIndex)} onClose={() => setOpenId(null)} />
       )}
-    </>
+    </div>
   );
 }

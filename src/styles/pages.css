@@ -4,9 +4,11 @@
 .crumb a { text-decoration: none; }
 .crumb strong { color: var(--ink); }
 
-.chain-head { margin-bottom: 24px; }
-.chain-head__title-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.chain-head__meta { font-size: 14px; margin: 10px 0 0; max-width: 60ch; }
+.chain-head { margin-bottom: 14px; }
+.chain-head .crumb { margin-bottom: 6px; }
+.chain-head__title-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.chain-head__title { font-weight: 900; font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -0.025em; line-height: 1; margin: 0; }
+.chain-head__meta { font-size: 13px; margin: 6px 0 0; max-width: 120ch; }
 .chain-head__actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 .drop { display: flex; gap: 14px; align-items: center; border: 1px dashed var(--ink); padding: 14px; background: var(--panel); font-size: 14px; font-weight: 800; cursor: pointer; margin-bottom: 8px; }
@@ -34,3 +36,11 @@
 
 .login { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding-block: 56px; }
 .login__bar { position: absolute; top: 20px; right: var(--gutter); }
+
+/* The chain page fits the window and never scrolls: cards shrink with the window height.
+   Phones and very short windows keep normal scrolling, because the cards can't shrink that far. */
+@media (min-width: 769px) and (min-height: 560px) {
+  body:has(.chain-page) { overflow: hidden; }
+  .page:has(.chain-page) { padding-block: 14px 0; }
+  .chain-page { --wall-h: clamp(200px, calc(100svh - 440px), 420px); }
+}
